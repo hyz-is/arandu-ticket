@@ -10,6 +10,27 @@ a release is corrected by another release and never by moving a tag.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-10-27
+
+### Changed
+
+- Builds against Framework v0.67.0, Hesape v0.88.0 and Kyse v0.45.0, whose data
+  table was redrawn. v0.1.0 did not compile with Kyse v0.45.0 (`Screen.TableLines`
+  wrote fields `DataTableLines` no longer has), so an application on the new
+  table could not install it. The manifest's framework floor is `>= 0.67`.
+- `Screen.TableLines` answers the twenty-nine sentences of the new table from
+  the catalogue, in `pt-BR` and `en` (the keys under `table`; the old `showing`,
+  `per_page` and `page` are gone). `IndexPageData.TableState` and
+  `TeamIndexPageData.TableState` hand the table the state of the request, which
+  replaces the `Query`, `SortKey` and `SortDir` the table no longer reads.
+- The published list screens draw the new table: a search box, the full pager and
+  the Asc, Desc and Hide menu on a sortable header, the filters by status,
+  priority and assignee. An application that already published the views keeps
+  its own; `aru vendor:publish --tag=view` reports the difference.
+- A file of a message is a link that htmx leaves alone (`hx-boost="false"`) on
+  both conversation screens: in a layout that boosts its links the download was
+  fetched by script and swapped into the page.
+
 ## [0.1.0] - 2026-10-26
 
 ### Added

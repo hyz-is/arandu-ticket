@@ -55,7 +55,7 @@ type ShowData = ticket.TeamShowPageData
 						@if(len(message.Files) > 0)
 							<ul class="mt-3 flex flex-wrap gap-2 text-sm" aria-label="{{ .Labels.T("field.files") }}">
 								@foreach(message.Files as file)
-									<li><a class="btn" data-variant="outline" data-size="sm" href="{{ file.URL }}">{{ file.Name }} <span class="text-muted-foreground">({{ file.Size }})</span></a></li>
+									<li><a class="btn" data-variant="outline" data-size="sm" href="{{ file.URL }}" hx-boost="false">{{ file.Name }} <span class="text-muted-foreground">({{ file.Size }})</span></a></li>
 								@endforeach
 							</ul>
 						@endif

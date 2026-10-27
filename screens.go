@@ -151,7 +151,7 @@ func (m *Module) teamIndexPage(sc Screen, who security.Subject, p params, page P
 		Screen: sc, Rows: rows, Query: p.search, Statuses: statuses, Priorities: priorities, Assignee: p.assignee,
 		SortKey: p.sort, SortDir: p.dir, URL: u.TeamIndex(),
 		Pager:       pager(len(rows), page.Total, m.cfg.PageSize, page.Page, u.TeamIndex(), listQueryValues(p)),
-		CurrentPage: page.Page, Pages: page.Pages, Total: page.Total,
+		CurrentPage: page.Page, Pages: page.Pages, Total: page.Total, PerPage: m.cfg.PageSize,
 		StatusOptions: sc.StatusOptions(), PriorityOptions: sc.PriorityOptions(), AssigneeOptions: options,
 	}
 }
