@@ -343,7 +343,7 @@ func TestTheTenantIsWrittenOnlyFromTheGrant(t *testing.T) {
 	}
 }
 
-// TestAGrantWithoutACustomerIsIssuedInGrantsGoAlone holds the five places a
+// TestAGrantWithoutACustomerIsIssuedInGrantsGoAlone holds the six places a
 // Grant is built without a Policy answering for it to one file, and each of
 // them to a comment that says what decided first. A sixth place is a decision
 // to take in review, not a line to find in a diff.
@@ -365,16 +365,16 @@ func TestAGrantWithoutACustomerIsIssuedInGrantsGoAlone(t *testing.T) {
 			return true
 		})
 	}
-	if calls != 5 {
-		t.Errorf("grants.go issues %d system Grants, want the five it documents", calls)
+	if calls != 6 {
+		t.Errorf("grants.go issues %d system Grants, want the six it documents", calls)
 	}
 
 	body, err := os.ReadFile(filepath.Join(root, "grants.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Count(string(body), "//arandu:system-grant "); got != 5 {
-		t.Errorf("grants.go marks %d system Grants with //arandu:system-grant and a reason, want 5", got)
+	if got := strings.Count(string(body), "//arandu:system-grant "); got != 6 {
+		t.Errorf("grants.go marks %d system Grants with //arandu:system-grant and a reason, want 6", got)
 	}
 	// A scoped Grant is checked against the realm Grant it comes from, and
 	// every one is for a tenant that can be one.

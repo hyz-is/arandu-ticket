@@ -10,6 +10,24 @@ a release is corrected by another release and never by moving a tag.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-15
+
+### Added
+
+- `Config.SharedNumbers`, which makes the number of a ticket unique across the
+  whole installation. Off, which is the default, nothing changes: each tenant
+  counts from #1. On, every tenant takes its numbers from one row of
+  `ticket_counters`, whose `id` and `tenant_id` are the new constant
+  `SharedCounterTenant` (`"ticket-numbers"`). A ticket adopted from the
+  visitors' queue keeps the number it had instead of spending another one, and
+  the duplicate check of a repeated form stays per tenant. `Config.Validate`
+  refuses `SharedCounterTenant` as `TeamTenant` or `VisitorTenant` when the
+  option is on.
+- A sixth Grant issued without a signed-in customer, `counterGrant` in
+  `grants.go`, for that one row: built only from a Grant that was already issued
+  for a write, for the same action, and with the package's constant as the
+  tenant. No new action and no migration.
+
 ## [0.4.0] - 2026-11-26
 
 ### Added

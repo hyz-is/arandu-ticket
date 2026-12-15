@@ -382,6 +382,7 @@ own container.
 | --- | --- | --- |
 | `TeamTenant` | yes | the tenant the platform team signs in to. |
 | `VisitorTenant` | no | the tenant of the visitors' queue, for people with no account. Empty turns visitors off (`ErrVisitorsOff`). Not `TeamTenant`, and never an account's. |
+| `SharedNumbers` | no | one number for every ticket of the installation. Off, each tenant counts from #1 and numbers repeat between accounts. On, every tenant takes its numbers from one counter, the row `SharedCounterTenant` (`"ticket-numbers"`) of `ticket_counters`. Only new tickets are numbered this way; the application renumbers the ones that exist (see UPGRADE). |
 | `Prefix` | no | where the customer's routes are mounted. Defaults to `/tickets`. |
 | `TeamPrefix` | no | where the team's routes are mounted. Defaults to `/admin/tickets`. |
 | `Paths` | no | the segments of every route. Empty fields keep `DefaultPaths`; `PortuguesePaths` is the set in pt-BR. |
@@ -406,6 +407,18 @@ own container.
 `New` returns an error rather than starting half-wired: a prefix in the
 framework's namespace, two routes that collide, a limit out of range or a team
 tenant that cannot be one fail where they are written.
+
+### Numbers
+
+A ticket's number is its name inside its tenant: with the default, two accounts
+can both have a ticket #000001. Set `SharedNumbers: true` and the number is
+unique in the whole installation: every tenant takes its next number from one
+row of `ticket_counters` (`id` and `tenant_id` are `ticket.SharedCounterTenant`,
+`"ticket-numbers"`), and `last_number` of that row is the highest number given.
+A ticket adopted from the visitors' queue keeps its number. The duplicate check
+of a repeated form stays per tenant. The option does not renumber tickets that
+already exist; `UPGRADE.md` says how an installation that has some turns it on.
+No account's tenant may be `SharedCounterTenant`.
 
 ## Routes
 
@@ -519,14 +532,19 @@ fails when one is out of date.
 the database or start a query. The tenant of every write is `data.Tenant(g)`,
 from the Grant, never from the path, the body, the query string or a header.
 
-Three Grants are issued without a signed-in customer, all in `grants.go` and
+Six Grants are issued without a signed-in customer, all in `grants.go` and
 nowhere else, each after something else decided:
 
 - the contact form's, after the application's `AccountResolver` named the
   account;
 - the team's, scoped to the one tenant a ticket is in, after `TeamPolicy` allowed
   the member and only for the action the realm's Grant was issued for;
-- the one that records a file being read.
+- the one that records a file being read;
+- the visitors' queue's and the adoption's, from `Config.VisitorTenant` and the
+  account the application answered;
+- the counter's, with `Config.SharedNumbers` on: the one row every ticket takes
+  its number from, under the package's constant `SharedCounterTenant`, built from
+  a Grant that was already issued for a write.
 
 The team's list reads the tickets table without the tenant filter, through
 `internal/platform`, which no application can import. Its rows never leave the
@@ -546,7 +564,7 @@ team.go          the team's use cases
 contact.go       opening a ticket from the contact form
 compose.go       storing a ticket, a message and its files
 attachments.go   checking and keeping files
-grants.go        the three Grants issued without a customer
+grants.go        the six Grants issued without a customer
 activity.go      the activity log and the notifier
 handlers.go      the controllers of both sides
 pages.go         what the screens are handed

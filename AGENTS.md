@@ -71,7 +71,7 @@ contact.go       OpenFromContact
 visitor.go       OpenFromVisitor, AdoptVisitorTickets: the queue of people with no account
 compose.go       storing a ticket, a message and its files, and the numbers
 attachments.go   checking and keeping files on the application's Disk
-grants.go        the five Grants issued without a signed-in customer
+grants.go        the six Grants issued without a signed-in customer
 activity.go      the activity log and the notifier
 handlers.go      the controllers of both sides
 pages.go         what the screens are handed
@@ -131,10 +131,10 @@ one of them is not merged, whatever else it improves.
 3. **The tenant comes from `data.Tenant(g)`**, on every write.
    `TestTheTenantIsWrittenOnlyFromTheGrant` and `TestNoTenantIsReadOutOfTheRequest`
    hold both halves.
-4. **A Grant without a signed-in customer is built in `grants.go` alone**, five
+4. **A Grant without a signed-in customer is built in `grants.go` alone**, six
    of them, each marked `//arandu:system-grant` with what decided first. The
    team's list is the one read that crosses tenants, through `internal/platform`,
-   and only after `TeamPolicy` answered. Do not add a sixth without a decision.
+   and only after `TeamPolicy` answered. Do not add a seventh without a decision.
 5. **The customer never reads an internal note, nor the team's triage.** The
    statement leaves notes out, the response drops them again, and the file of a
    note is not found. `TestAnInternalNoteIsInvisibleToTheCustomerInEveryWay`.

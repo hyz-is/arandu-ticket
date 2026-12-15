@@ -354,9 +354,13 @@ func (c *core) move(ctx context.Context, from, to security.Grant, t *Ticket, acc
 	if _, err := Messages(c.db).Where("ticket_id", "=", t.ID).Delete(ctx, from); err != nil {
 		return nil, err
 	}
-	number, err := c.bump(ctx, to, now)
-	if err != nil {
-		return nil, err
+	// With shared numbers the ticket already holds a number nobody else has,
+	// and it keeps it; otherwise the account's space spends its next one.
+	number := t.Number
+	if !c.cfg.SharedNumbers {
+		if number, err = c.bump(ctx, to, now); err != nil {
+			return nil, err
+		}
 	}
 
 	name := clip(trimmed(account.Name), maxNameLen)

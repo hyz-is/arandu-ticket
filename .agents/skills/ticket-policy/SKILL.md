@@ -1,6 +1,6 @@
 ---
 name: ticket-policy
-description: Decide who may do what in this Arandu package, and change an action. Use when the request is to "add an action", "add a permission", "let the owner close tickets", "everything returns 403", "the tests say ErrForbidden", "add a Model-backed service method", "why does Find authorize twice", "filter the list by requester", "let the team do X", "a system grant", or when a change touches policy.go, service.go, team.go, contact.go or grants.go. Covers the two policies, the Grant, authorization before the Model, the custom block that survives regeneration, why the tenant is never read from the request, the three Grants issued without a customer, and the shapes that look like authorization and are not.
+description: Decide who may do what in this Arandu package, and change an action. Use when the request is to "add an action", "add a permission", "let the owner close tickets", "everything returns 403", "the tests say ErrForbidden", "add a Model-backed service method", "why does Find authorize twice", "filter the list by requester", "let the team do X", "a system grant", or when a change touches policy.go, service.go, team.go, contact.go or grants.go. Covers the two policies, the Grant, authorization before the Model, the custom block that survives regeneration, why the tenant is never read from the request, the six Grants issued without a customer, and the shapes that look like authorization and are not.
 license: MIT
 ---
 
@@ -76,14 +76,17 @@ same action. Nothing a request names chooses the tenant.
 ## The Grants issued without a customer
 
 `grants.go` is the only file that builds a Grant without a Policy answering for
-it, and `TestAGrantWithoutACustomerIsIssuedInGrantsGoAlone` holds that to three,
+it, and `TestAGrantWithoutACustomerIsIssuedInGrantsGoAlone` holds that to six,
 each marked `//arandu:system-grant` with the reason:
 
 - `contactGrant`, after the application's `AccountResolver` named the account;
 - `scopedGrant`, after `TeamPolicy` allowed the member;
-- `recordGrant`, for the entry that says a file was read.
+- `recordGrant`, for the entry that says a file was read;
+- `visitorGrant` and `adoptGrant`, for the visitors' queue and the adoption;
+- `counterGrant`, with `Config.SharedNumbers` on, for the one shared counter row,
+  built from a Grant already issued for a write.
 
-A fourth is a decision to take in review, not a line to find in a diff. Do not
+A seventh is a decision to take in review, not a line to find in a diff. Do not
 reach for `security.SystemGrant` anywhere else in this package.
 
 ## Shapes that look like authorization and are not

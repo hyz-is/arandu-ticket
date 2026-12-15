@@ -4,12 +4,13 @@ import (
 	"fmt"
 
 	"github.com/arandu-io/framework/security"
+	"github.com/arandu-io/hesape/auth"
 	activitylog "github.com/hyz-is/arandu-activitylog"
 )
 
 // This file is the only place in the package that builds a Grant without a
 // Policy answering for it, and the audit in tests/Unit holds that. Each of the
-// five below is a Grant for work with no signed-in customer behind it, and
+// six below is a Grant for work with no signed-in customer behind it, and
 // each is issued after something else decided:
 //
 //   - contactGrant, after the application's AccountResolver named the account,
@@ -94,4 +95,24 @@ func adoptGrant(tenant string) (security.Grant, error) {
 		return security.Grant{}, err
 	}
 	return g, nil
+}
+
+// counterGrant is the Grant the counter of the ticket numbers is read and
+// written with. Off, it is the caller's own Grant: the counter row is the
+// tenant's. On, it is a Grant for the one shared row, built from a Grant that
+// was already issued and can write, for the same action, and never from a
+// value of a request.
+func counterGrant(caller security.Grant, shared bool) (security.Grant, error) {
+	if !shared {
+		return caller, nil
+	}
+	action := caller.Action()
+	if err := caller.Check(action); err != nil {
+		return security.Grant{}, err
+	}
+	if err := auth.Writable(caller); err != nil {
+		return security.Grant{}, err
+	}
+	//arandu:system-grant a Grant for a write was already issued; with Config.SharedNumbers the number comes from the one counter whose tenant is the package's constant SharedCounterTenant
+	return security.SystemGrant(action, SharedCounterTenant), nil
 }

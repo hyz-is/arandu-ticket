@@ -1,5 +1,28 @@
 # Upgrade Guide
 
+## v0.5.0
+
+Backward compatible, from v0.4.0: nothing a caller wrote changes, no action and
+no migration is added, and `Config.SharedNumbers` is off by default.
+
+- **One number per ticket in the whole installation.** Set
+  `Config.SharedNumbers: true` to have every tenant take its numbers from one
+  row of `ticket_counters` (`id` and `tenant_id` are `ticket.SharedCounterTenant`,
+  `"ticket-numbers"`, created on the first ticket). Never use that string as the
+  tenant of an account.
+- **An installation that already has tickets.** The module does not renumber
+  them: with the option on, a new ticket takes the next number of the shared
+  row, which starts at 0, so it would repeat a number an old ticket holds. The
+  application does the renumbering, in one transaction and before the option is
+  turned on in production: give every existing ticket, oldest first
+  (`created_at`, then `id`), the numbers 1, 2, 3 and so on, and then write the
+  highest of them in `last_number` of the shared row, inserting the row
+  (`id` and `tenant_id` both `ticket-numbers`, `updated_at` now) when it is not
+  there. The unique index on `(tenant_id, number)` holds while it runs when the
+  numbers are rewritten through a temporary range. Counters of the tenants stay
+  where they are and are no longer read. The numbers people already quoted
+  change, so the application decides what it tells them.
+
 ## v0.4.0
 
 Backward compatible, from v0.3.0 and from v0.2.1: nothing a caller wrote

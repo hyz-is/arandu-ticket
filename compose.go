@@ -212,8 +212,14 @@ func (c *core) attach(ctx context.Context, g security.Grant, t *Ticket, m *Messa
 	return out, nil
 }
 
-// ensure makes sure the tenant has a counter, and leaves it as it was when it
-// has.
+// counter is the Grant the counter row is reached with: the tenant's own, or
+// the shared one when Config.SharedNumbers is on.
+func (c *core) counter(g security.Grant) (security.Grant, error) {
+	return counterGrant(g, c.cfg.SharedNumbers)
+}
+
+// ensure makes sure the counter exists for the tenant of the Grant, and leaves
+// it as it was when it does.
 func (c *core) ensure(ctx context.Context, g security.Grant, now time.Time) error {
 	tenant := data.Tenant(g)
 	_, err := Counters(c.db).InsertOrIgnore(ctx, g, map[string]any{
@@ -222,22 +228,32 @@ func (c *core) ensure(ctx context.Context, g security.Grant, now time.Time) erro
 	return err
 }
 
-// lock takes the tenant's counter row for the rest of the transaction, without
-// spending a number. Writing the row is what takes the lock on every engine:
-// the second transaction to write it waits for the first to end.
+// lock takes the counter row for the rest of the transaction, without spending
+// a number: the tenant's, or the shared one when Config.SharedNumbers is on.
+// Writing the row is what takes the lock on every engine: the second
+// transaction to write it waits for the first to end.
 func (c *core) lock(ctx context.Context, g security.Grant, now time.Time) error {
+	g, err := c.counter(g)
+	if err != nil {
+		return err
+	}
 	if err := c.ensure(ctx, g, now); err != nil {
 		return err
 	}
-	_, err := Counters(c.db).WhereKey(data.Tenant(g)).Update(ctx, g, map[string]any{"updated_at": now})
+	_, err = Counters(c.db).WhereKey(data.Tenant(g)).Update(ctx, g, map[string]any{"updated_at": now})
 	return err
 }
 
-// bump spends the tenant's next number. It writes before it reads, so two
+// bump spends the next number of the counter: the tenant's, or the shared one
+// when Config.SharedNumbers is on. It writes before it reads, so two
 // transactions that come here at once are told apart by the row they wait on
 // and each reads the number it spent. The unique index on (tenant_id, number)
 // is the net under it.
 func (c *core) bump(ctx context.Context, g security.Grant, now time.Time) (int64, error) {
+	g, err := c.counter(g)
+	if err != nil {
+		return 0, err
+	}
 	if err := c.ensure(ctx, g, now); err != nil {
 		return 0, err
 	}

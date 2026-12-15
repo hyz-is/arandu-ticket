@@ -25,6 +25,11 @@ const (
 	// DefaultTeamPrefix is where the team's routes are mounted when Config
 	// leaves TeamPrefix empty.
 	DefaultTeamPrefix = "/admin/tickets"
+	// SharedCounterTenant is the tenant, and the key, of the one row of
+	// ticket_counters that every ticket takes its number from when
+	// Config.SharedNumbers is on. It is a constant of the package and never a
+	// value from a request, and no account may use it as its own tenant.
+	SharedCounterTenant = "ticket-numbers"
 	// DefaultPageSize is how many rows one page of a list answers with when
 	// Config leaves PageSize at zero.
 	DefaultPageSize = 25
@@ -90,6 +95,19 @@ type Config struct {
 	// turns visitors off: OpenFromVisitor and AdoptVisitorTickets answer
 	// ErrVisitorsOff.
 	VisitorTenant string
+
+	// SharedNumbers makes the number of a ticket unique across the whole
+	// installation. Off, which is the default, every tenant counts from #1 on
+	// its own and two accounts can hold a ticket with the same number. On, every
+	// tenant takes its numbers from one counter, the row of ticket_counters
+	// keyed by SharedCounterTenant, so a number names one ticket and the numbers
+	// of an account's tickets rise with gaps. It changes the numbers of the
+	// tickets opened from then on: it does not renumber the ones that exist, and
+	// the application that turns it on in an installation that already has
+	// tickets renumbers them and sets last_number of the shared row itself.
+	// Duplicate detection stays per tenant. An account's tenant must never be
+	// SharedCounterTenant.
+	SharedNumbers bool
 
 	// Prefix is the path the customer's routes are mounted under. Empty means
 	// DefaultPrefix.
@@ -320,6 +338,9 @@ func (c Config) Validate() error {
 		if c.VisitorTenant == c.TeamTenant {
 			return fmt.Errorf("ticket: Config.VisitorTenant is %q, the team's own tenant: the visitors' queue is a tenant of its own, which no subject signs in to", c.VisitorTenant)
 		}
+	}
+	if c.SharedNumbers && (c.TeamTenant == SharedCounterTenant || c.VisitorTenant == SharedCounterTenant) {
+		return fmt.Errorf("ticket: Config.SharedNumbers keeps the counter of every ticket under the tenant %q, so neither Config.TeamTenant nor Config.VisitorTenant can be it", SharedCounterTenant)
 	}
 	for _, prefix := range []struct{ name, value string }{{"Prefix", c.Prefix}, {"TeamPrefix", c.TeamPrefix}} {
 		if prefix.value == "" {
