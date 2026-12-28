@@ -227,6 +227,8 @@ func main() {
 	}
 
 	inline := regexp.MustCompile(` + "`" + `(?i)(<script|\sstyle=|\son[a-z]+=|javascript:)` + "`" + `)
+	// A script served from the origin is what the policy allows: the editor's.
+	served := regexp.MustCompile(` + "`" + `<script src="/[^"]*" defer></script>` + "`" + `)
 	failed := false
 	for _, p := range pages {
 		rec := httptest.NewRecorder()
@@ -254,7 +256,7 @@ func main() {
 		}
 		// The content security policy is 'self': no inline script, no inline
 		// style, no event attribute and no javascript: address.
-		if found := inline.FindString(body); found != "" {
+		if found := inline.FindString(served.ReplaceAllString(body, "")); found != "" {
 			fmt.Printf("%s: the page carries %q, which a policy of 'self' refuses\n", p.name, found)
 			failed = true
 		}

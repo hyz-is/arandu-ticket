@@ -5,6 +5,7 @@ package ticket
 import (
 	"github.com/arandu-io/kyse/components"
 
+	mdcomponents "github.com/hyz-is/arandu-markdown/components"
 	ticket "github.com/hyz-is/arandu-ticket"
 )
 
@@ -64,7 +65,7 @@ type ShowData = ticket.ShowPageData
 					@endforeach
 				</ul>
 			@endif
-			{!! components.Textarea(components.TextareaProps{Name: "body", Label: .Labels.T("field.body"), Hint: .Labels.T("screen.body_hint"), Rows: 6, Required: true, Page: .Form()}) !!}
+			{!! mdcomponents.Editor(mdcomponents.EditorProps{Name: "body", Label: .Labels.T("field.body"), Hint: .Labels.T("screen.body_hint"), Rows: 6, Required: true, Page: .Form(), Preview: .PreviewURL, Labels: .EditorLabels}) !!}
 			@if(.Files)
 				<div class="grid gap-1.5">
 					<label class="label" for="reply-files">{{ .Labels.T("field.files") }}</label>

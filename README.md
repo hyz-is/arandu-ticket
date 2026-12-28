@@ -392,7 +392,7 @@ own container.
 | `Directory` | no | names people and lists the team. |
 | `Notifier` | no | told about a ticket opened and a reply. Nil tells nobody. |
 | `Activity` | no | arandu-activitylog's logger. Nil records nothing. |
-| `Markdown` | no | the application's arandu-markdown module. Configure it with `Images: markdown.ImagesNone` and `LinkRel: "noopener nofollow ugc"`, as a text people wrote deserves. Nil shows the text escaped. |
+| `Markdown` | no | the application's arandu-markdown module. Configure it with `Images: markdown.ImagesNone` and `LinkRel: "noopener nofollow ugc"`, as a text people wrote deserves. Nil shows the text escaped. With `PreviewPath` set, and the module registered, the message editor has a preview. |
 | `Files` | no | the private `filesystem.Disk` for attachments. Nil turns attachments off. |
 | `MaxAttachmentBytes` | no | the largest file. Defaults to 5 MiB, refused above 25 MiB. |
 | `MaxAttachments` | no | files per message. Defaults to 5, refused above 10. |

@@ -10,6 +10,20 @@ a release is corrected by another release and never by moving a tag.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
+### Changed
+
+- Every message box -- the opening, the customer's and the team's reply, and the
+  internal note -- is `components.Editor` of arandu-markdown: a formatting
+  toolbar and, when `Config.Markdown` names a `PreviewPath`, a preview. The
+  field, its rules and the form are the same.
+- Require arandu-markdown `v0.5.0`.
+
+### Added
+
+- `Screen.PreviewURL` and `Screen.EditorLabels`, which the views hand the editor.
+
 ## [0.5.0] - 2026-12-15
 
 ### Added

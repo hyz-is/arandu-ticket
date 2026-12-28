@@ -13,6 +13,8 @@ import (
 	"github.com/arandu-io/hesape/pagination"
 	hview "github.com/arandu-io/hesape/view"
 	"github.com/arandu-io/kyse/components"
+
+	markdown "github.com/hyz-is/arandu-markdown"
 )
 
 // What the screens show, built from what the services answer. Nothing here
@@ -108,6 +110,11 @@ type Screen struct {
 	URLs URLs
 	// Location is the timezone instants are written in.
 	Location *time.Location
+	// PreviewURL and EditorLabels are what the message boxes hand the editor
+	// of arandu-markdown: the address of Config.Markdown's preview, empty when
+	// it serves none, and its words.
+	PreviewURL   string
+	EditorLabels markdown.Labels
 
 	chrome any
 }

@@ -5,6 +5,7 @@ package admin
 import (
 	"github.com/arandu-io/kyse/components"
 
+	mdcomponents "github.com/hyz-is/arandu-markdown/components"
 	ticket "github.com/hyz-is/arandu-ticket"
 )
 
@@ -70,7 +71,7 @@ type ShowData = ticket.TeamShowPageData
 				<form class="card mt-6 grid gap-4 p-5" method="post" action="{{ .ReplyURL }}" enctype="multipart/form-data">
 					@csrf
 					<h2 class="text-base font-semibold">{{ .Labels.T("screen.team_reply_title") }}</h2>
-					{!! components.Textarea(components.TextareaProps{Name: "body", Label: .Labels.T("field.body"), Hint: .Labels.T("screen.body_hint"), Rows: 6, Required: true, Page: .Form()}) !!}
+					{!! mdcomponents.Editor(mdcomponents.EditorProps{Name: "body", Label: .Labels.T("field.body"), Hint: .Labels.T("screen.body_hint"), Rows: 6, Required: true, Page: .Form(), Preview: .PreviewURL, Labels: .EditorLabels}) !!}
 					@if(.Files)
 						<div class="grid gap-1.5">
 							<label class="label" for="team-reply-files">{{ .Labels.T("field.files") }}</label>
@@ -86,7 +87,7 @@ type ShowData = ticket.TeamShowPageData
 					@csrf
 					<h2 class="text-base font-semibold">{{ .Labels.T("screen.note_title") }}</h2>
 					<p class="text-muted-foreground -mt-2 text-sm">{{ .Labels.T("screen.note_lead") }}</p>
-					{!! components.Textarea(components.TextareaProps{ID: "note-body", Name: "body", Label: .Labels.T("field.note"), Rows: 4, Required: true}) !!}
+					{!! mdcomponents.Editor(mdcomponents.EditorProps{ID: "note-body", Name: "body", Label: .Labels.T("field.note"), Rows: 4, Required: true, Preview: .PreviewURL, Labels: .EditorLabels}) !!}
 					@if(.Files)
 						<div class="grid gap-1.5">
 							<label class="label" for="team-note-files">{{ .Labels.T("field.files") }}</label>

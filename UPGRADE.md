@@ -1,5 +1,13 @@
 # Upgrade Guide
 
+## v0.6.0
+
+Backward compatible, from v0.5.0. An application that published the views
+republishes them to get the editor: `aru vendor:publish --tag=view --apply`, then
+`aru view:build`. For the preview tab, set `PreviewPath` on the arandu-markdown
+module handed to `Config.Markdown`, and register that module so its route is
+served; without it the editor has the toolbar alone.
+
 ## v0.5.0
 
 Backward compatible, from v0.4.0: nothing a caller wrote changes, no action and

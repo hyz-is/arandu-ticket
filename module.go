@@ -185,7 +185,8 @@ func (m *Module) screen(ctx *fhttp.Context, who security.Subject, titleKey strin
 	page := view.New(ctx, title)
 	page.Title = m.documentTitle(title, page.AppName)
 	page.Authenticated = who.ID != ""
-	sc := Screen{Page: page, Labels: labels, URLs: m.URLs(), Location: m.cfg.Location}
+	sc := Screen{Page: page, Labels: labels, URLs: m.URLs(), Location: m.cfg.Location,
+		PreviewURL: m.cfg.Markdown.PreviewURL(), EditorLabels: m.cfg.Markdown.Labels()}
 	if m.cfg.Chrome != nil {
 		chrome, err := m.cfg.Chrome(ctx, ChromeRequest{Title: title, Team: team, Subject: who})
 		if err != nil {
