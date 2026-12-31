@@ -441,7 +441,7 @@ address, for an application that links to the screens from its own pages.
 | `GET` | `/admin/tickets` | `ticket.team.index` | the team's list |
 | `GET` | `/admin/tickets/{id}` | `ticket.team.show` | the conversation, with its notes |
 | `POST` | `/admin/tickets/{id}/replies` | `ticket.team.reply` | answer the customer |
-| `POST` | `/admin/tickets/{id}/notes` | `ticket.team.note` | an internal note |
+| `POST` | `/admin/tickets/{id}/notes` | `ticket.team.note` | an internal note, in the field `note` |
 | `POST` | `/admin/tickets/{id}/status` | `ticket.team.status` | change the status |
 | `POST` | `/admin/tickets/{id}/priority` | `ticket.team.priority` | change the priority |
 | `POST` | `/admin/tickets/{id}/assignee` | `ticket.team.assign` | assign, or take back |
@@ -515,8 +515,11 @@ causer; an adoption is written in the account's space with the account as causer
 
 An act of the team is written in the customer's tenant, with the team member as
 its causer, so it is in the log of the space it happened in and in the platform
-administrator's read of every tenant's. No entry carries the text of a message;
-the entry of a note says that one was written.
+administrator's read of every tenant's. An internal note is the exception: its
+`ticket.note_added`, and the `ticket.attachment_read` of a file it carries, are
+written in `Config.TeamTenant` with the customer's tenant in the property
+`space`, because the log of a space is the customer's to read. No entry carries
+the text of a message; the entry of a note says that one was written.
 
 ## The data path
 

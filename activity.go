@@ -21,7 +21,9 @@ const ActivityRefType = "ticket"
 // No entry carries the text of a message, and the entry of an internal note
 // carries nothing of the note: that an act happened is what the log keeps, and
 // what was said stays in the conversation, where the side that may read it
-// reads it.
+// reads it. What only the team may know of -- an internal note, and a file of
+// one being read -- is recorded in the team's own tenant, with the space of the
+// ticket among its properties; everything else is recorded in that space.
 const (
 	ActivityTicketOpened          = "ticket.opened"
 	ActivityTicketReplied         = "ticket.replied"
@@ -42,8 +44,8 @@ const (
 )
 
 // record writes one entry of the act just done, under the Grant it was
-// authorized with: the tenant of the entry is the act's, data.Tenant(g), and
-// the causer is the subject who acted, named explicitly because a team
+// authorized with, or under recordGrant's where the entry belongs elsewhere: the
+// tenant of the entry is data.Tenant(g), and the causer is the subject who acted, named explicitly because a team
 // member's act is written under a Grant scoped to the customer's tenant, whose
 // own subject is nobody. Without Config.Activity it records nothing.
 //

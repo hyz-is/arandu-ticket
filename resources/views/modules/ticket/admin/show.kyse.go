@@ -87,7 +87,7 @@ type ShowData = ticket.TeamShowPageData
 					@csrf
 					<h2 class="text-base font-semibold">{{ .Labels.T("screen.note_title") }}</h2>
 					<p class="text-muted-foreground -mt-2 text-sm">{{ .Labels.T("screen.note_lead") }}</p>
-					{!! mdcomponents.Editor(mdcomponents.EditorProps{ID: "note-body", Name: "body", Label: .Labels.T("field.note"), Rows: 4, Required: true, Preview: .PreviewURL, Labels: .EditorLabels}) !!}
+					{!! mdcomponents.Editor(mdcomponents.EditorProps{ID: "note-body", Name: "note", Label: .Labels.T("field.note"), Rows: 4, Required: true, Page: .Form(), Preview: .PreviewURL, Labels: .EditorLabels}) !!}
 					@if(.Files)
 						<div class="grid gap-1.5">
 							<label class="label" for="team-note-files">{{ .Labels.T("field.files") }}</label>

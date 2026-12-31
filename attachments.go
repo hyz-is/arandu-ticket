@@ -129,6 +129,10 @@ func (c *core) dropFiles(ctx context.Context, g security.Grant, files []pendingF
 // open reads a file of a message the caller may read, and records that it was
 // read. The team reads every message's; the customer's statement refuses a file
 // of an internal note as it refuses one that is not there.
+//
+// The reading is recorded in the space of the ticket, except the file of an
+// internal note: that entry is the team's, in the team's own tenant, because in
+// the customer's log it would say that a note with a file exists.
 func (c *core) open(ctx context.Context, g security.Grant, actor security.Subject, t *Ticket, attachmentID string, team bool) (*Attachment, filesystem.File, error) {
 	file, err := Attachments(c.db).WhereKey(attachmentID).Where("ticket_id", "=", t.ID).First(ctx, g)
 	if err != nil {
@@ -137,14 +141,13 @@ func (c *core) open(ctx context.Context, g security.Grant, actor security.Subjec
 	if file == nil {
 		return nil, filesystem.File{}, ErrNotFound
 	}
-	if !team {
-		owner, err := Messages(c.db).WhereKey(file.MessageID).First(ctx, g)
-		if err != nil {
-			return nil, filesystem.File{}, err
-		}
-		if owner == nil || bool(owner.Internal) {
-			return nil, filesystem.File{}, ErrNotFound
-		}
+	owner, err := Messages(c.db).WhereKey(file.MessageID).First(ctx, g)
+	if err != nil {
+		return nil, filesystem.File{}, err
+	}
+	internal := owner == nil || bool(owner.Internal)
+	if internal && !team {
+		return nil, filesystem.File{}, ErrNotFound
 	}
 	if c.cfg.Files == nil {
 		return nil, filesystem.File{}, fmt.Errorf("ticket: no Disk was configured for the attachments (Config.Files)")
@@ -153,16 +156,21 @@ func (c *core) open(ctx context.Context, g security.Grant, actor security.Subjec
 	if err != nil {
 		return nil, filesystem.File{}, err
 	}
-	side := "customer"
+	properties := map[string]any{"attachment_id": file.ID, "side": "customer"}
 	if team {
-		side = "team"
+		properties["side"] = "team"
 	}
-	recorder, err := recordGrant(t.TenantID)
+	space := t.TenantID
+	if internal {
+		properties["space"] = space
+		space = c.cfg.TeamTenant
+	}
+	recorder, err := recordGrant(space)
 	if err != nil {
 		_ = body.Body.Close()
 		return nil, filesystem.File{}, err
 	}
-	if err := c.record(ctx, recorder, actor, ActivityAttachmentRead, t, map[string]any{"attachment_id": file.ID, "side": side}); err != nil {
+	if err := c.record(ctx, recorder, actor, ActivityAttachmentRead, t, properties); err != nil {
 		_ = body.Body.Close()
 		return nil, filesystem.File{}, err
 	}

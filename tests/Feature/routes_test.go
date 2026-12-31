@@ -279,12 +279,7 @@ func TestARejectedFormGoesBackWithTheMessagesInPortuguese(t *testing.T) {
 	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" {
 		t.Fatalf("an empty form answered %d to %q, want %d back where it came from", rec.Code, rec.Header().Get("Location"), http.StatusSeeOther)
 	}
-	next := httptest.NewRequest(http.MethodGet, "/", nil)
-	next.Header.Set("Accept", "text/html")
-	for _, cookie := range rec.Result().Cookies() {
-		next.AddCookie(cookie)
-	}
-	errs, _, ok := s.flash.Take(httptest.NewRecorder(), next)
+	errs, _, ok := s.flashed(rec)
 	if !ok || len(errs["subject"]) == 0 || errs["subject"][0] != "Preencha este campo." {
 		t.Fatalf("the redirect carries %v in the flash", errs)
 	}
@@ -292,6 +287,69 @@ func TestARejectedFormGoesBackWithTheMessagesInPortuguese(t *testing.T) {
 	rec = s.answer(t, request{method: http.MethodPost, target: "/tickets", cookies: ana, json: true, form: url.Values{"subject": {""}}})
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Preencha este campo.") {
 		t.Fatalf("an empty form for JSON answered %d: %s", rec.Code, rec.Body)
+	}
+}
+
+// flashed is what a redirect carries to the next screen: the messages by field,
+// and what was typed.
+func (s site) flashed(rec *httptest.ResponseRecorder) (map[string][]string, url.Values, bool) {
+	next := httptest.NewRequest(http.MethodGet, "/", nil)
+	next.Header.Set("Accept", "text/html")
+	for _, cookie := range rec.Result().Cookies() {
+		next.AddCookie(cookie)
+	}
+	return s.flash.Take(httptest.NewRecorder(), next)
+}
+
+// TestARefusedNoteComesBackInItsOwnField holds the reply to the customer and
+// the internal note apart. Both are on one screen, and what is typed in a
+// refused form comes back under the name of its field: with one name for the
+// two, a refused note was drawn inside the reply, one press from being sent to
+// the customer.
+func TestARefusedNoteComesBackInItsOwnField(t *testing.T) {
+	t.Parallel()
+	w := install(t)
+	s := serve(t, w)
+	record := open(t, w, member("acme", "user-ana"), "nota", "x")
+	rita := s.signIn(t, agent("team-1"))
+	notes := "/admin/tickets/" + record.ID + "/notes"
+
+	// The realistic refusal: the text is fine and the file is of a type no
+	// message takes, so the text comes back to be sent again.
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	_ = form.WriteField("note", "INTERNO: já estornado")
+	part, _ := form.CreateFormFile("files", "script.html")
+	_, _ = part.Write([]byte("<script>alert(1)</script>"))
+	_ = form.Close()
+	errs, typed, ok := s.flashed(s.answer(t, request{method: http.MethodPost, target: notes, cookies: rita, body: &body, ctype: form.FormDataContentType()}))
+	if !ok || len(errs["files"]) == 0 {
+		t.Fatalf("a refused file carries the messages %v, want one on the files", errs)
+	}
+	if typed.Get("note") != "INTERNO: já estornado" || typed.Has("body") {
+		t.Fatalf("a refused note comes back as %v, want its text under note alone", typed)
+	}
+
+	// What is wrong with the text is said on the field it was typed in. A form
+	// published before the note had a name of its own keeps its messages on the
+	// field it draws them beside.
+	for _, field := range []string{"note", "body"} {
+		errs, _, ok := s.flashed(s.answer(t, request{method: http.MethodPost, target: notes, cookies: rita, form: url.Values{field: {" "}}}))
+		if !ok || len(errs[field]) == 0 || len(errs) != 1 {
+			t.Fatalf("an empty note sent in %q carries the messages %v, want them on that field", field, errs)
+		}
+	}
+
+	for field, text := range map[string]string{"note": "nota do campo novo", "body": "nota do campo antigo"} {
+		rec := s.answer(t, request{method: http.MethodPost, target: notes, cookies: rita, json: true, form: url.Values{field: {text}}})
+		if rec.Code != http.StatusCreated || decode(t, rec)["body"] != text || decode(t, rec)["internal"] != true {
+			t.Fatalf("a note in %q answered %d: %s", field, rec.Code, rec.Body)
+		}
+	}
+	// The reply reads its own field alone.
+	rec := s.answer(t, request{method: http.MethodPost, target: "/admin/tickets/" + record.ID + "/replies", cookies: rita, json: true, form: url.Values{"note": {"não é para o cliente"}}})
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("a reply took the text of a note: %d: %s", rec.Code, rec.Body)
 	}
 }
 
@@ -618,11 +676,19 @@ func TestNewRefusesAWiringThatCannotWork(t *testing.T) {
 		"files too big":             {TeamTenant: realm, MaxAttachmentBytes: ticket.MaxAttachmentBytesLimit + 1},
 		"too many files":            {TeamTenant: realm, MaxAttachments: ticket.MaxAttachmentsLimit + 1},
 		"a window too long":         {TeamTenant: realm, ContactWindow: ticket.MaxContactWindow + 1},
-		"a nil guard":               {TeamTenant: realm, TeamMiddleware: []func(http.Handler) http.Handler{nil}},
+		"a nil shared guard":        {TeamTenant: realm, Middleware: []func(http.Handler) http.Handler{nil}},
+		"a nil customer guard":      {TeamTenant: realm, CustomerMiddleware: []func(http.Handler) http.Handler{nil}},
+		"a nil team guard":          {TeamTenant: realm, TeamMiddleware: []func(http.Handler) http.Handler{nil}},
 	} {
 		if _, err := ticket.New(cfg, handle, sessions); err == nil {
 			t.Errorf("a configuration with %s was accepted", name)
 		}
+	}
+	// The refusal names the field and the position, which is what whoever wired
+	// it has to find.
+	_, err := ticket.New(ticket.Config{TeamTenant: realm, CustomerMiddleware: []func(http.Handler) http.Handler{nil}}, handle, sessions)
+	if err == nil || !strings.Contains(err.Error(), "Config.CustomerMiddleware[0]") {
+		t.Errorf("the refusal of a nil customer guard reads %v", err)
 	}
 	if _, err := ticket.New(valid, nil, sessions); err == nil {
 		t.Error("a nil database handle was accepted")

@@ -254,6 +254,39 @@ func (m *Module) teamReply(ctx *fhttp.Context) error {
 	return ctx.Redirect(m.URLs().TeamShow(id))
 }
 
+// noteField is the form field an internal note is written in. It is not the
+// reply's, "body": both forms are on one screen, and a form that is refused comes
+// back with what was typed under its field, so with one name for the two a
+// refused note was drawn inside the reply to the customer.
+const noteField = "note"
+
+// noteText is the text of a submitted note, and the field it came in. A form
+// that carries no note field is one published before it had a name of its own,
+// or a JSON client's, and its text is read from "body".
+func noteText(values url.Values) (text, field string) {
+	if values.Has(noteField) {
+		return values.Get(noteField), noteField
+	}
+	return values.Get("body"), "body"
+}
+
+// onField moves the messages the service left on "body" to the field the text
+// was typed in, so they are drawn beside it.
+func onField(err error, field string) error {
+	var errs validation.Errors
+	if field == "body" || !errors.As(err, &errs) || len(errs["body"]) == 0 {
+		return err
+	}
+	moved := validation.Errors{}
+	for name, messages := range errs {
+		if name == "body" {
+			name = field
+		}
+		moved[name] = append(moved[name], messages...)
+	}
+	return moved
+}
+
 // teamNote writes a note only the team reads.
 func (m *Module) teamNote(ctx *fhttp.Context) error {
 	values, uploads, done, err := m.readForm(ctx)
@@ -264,9 +297,10 @@ func (m *Module) teamNote(ctx *fhttp.Context) error {
 
 	who, _ := ctx.User()
 	id := ctx.Param("id")
-	note, err := m.team.Note(ctx.Ctx(), who, id, ReplyRequest{Body: values.Get("body")}, uploads)
+	text, field := noteText(values)
+	note, err := m.team.Note(ctx.Ctx(), who, id, ReplyRequest{Body: text}, uploads)
 	if err != nil {
-		return err
+		return onField(err, field)
 	}
 	if ctx.WantsJSON() {
 		return ctx.JSON(stdhttp.StatusCreated, fieldsResource(messageFields(messageViewOf(note, nil))))

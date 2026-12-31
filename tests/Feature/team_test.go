@@ -181,14 +181,22 @@ func TestAnInternalNoteIsInvisibleToTheCustomerInEveryWay(t *testing.T) {
 		t.Fatalf("a note was told to %d listeners", got-before)
 	}
 
-	// The log says a note was written and not what it says.
-	for _, e := range entries(t, w, "acme") {
-		if strings.Contains(e.Description, "SEGREDO") || strings.Contains(e.Properties, "SEGREDO") {
-			t.Fatalf("the log carries the note: %+v", e)
-		}
+	// The log of the customer's space, which the customer reads, does not say
+	// that a note exists.
+	if got := strings.Join(events(t, w, "acme"), ","); got != "ticket.opened" {
+		t.Fatalf("the log of the customer's space holds %q", got)
 	}
-	if got := strings.Join(events(t, w, "acme"), ","); got != "ticket.opened,ticket.note_added" {
-		t.Fatalf("the log holds %q", got)
+	// The team's log says one was written, by whom and about which ticket of
+	// which space, and not what it says.
+	if got := strings.Join(events(t, w, realm), ","); got != "ticket.note_added" {
+		t.Fatalf("the team's log holds %q", got)
+	}
+	entry := entries(t, w, realm)[0]
+	if entry.Causer != "team-1" || entry.Subject != record.ID || !strings.Contains(entry.Properties, `"space":"acme"`) {
+		t.Fatalf("the entry of the note is %+v", entry)
+	}
+	if strings.Contains(entry.Description, "SEGREDO") || strings.Contains(entry.Properties, "SEGREDO") {
+		t.Fatalf("the log carries the note: %+v", entry)
 	}
 
 	// Nobody who is not the team writes one.

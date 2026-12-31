@@ -179,7 +179,9 @@ func (s *TeamService) Reply(ctx context.Context, actor security.Subject, id stri
 
 // Note writes a note only the team reads. It changes neither the status nor
 // the moment of the last message, tells nobody, and its entry in the log says
-// that a note was written and not what it says.
+// that a note was written and not what it says. The entry is written in the
+// team's own tenant: the log of the customer's space is the customer's to read,
+// and there it would tell them that a note exists.
 func (s *TeamService) Note(ctx context.Context, actor security.Subject, id string, in ReplyRequest, uploads []Upload) (*Message, error) {
 	if errs := s.validateReply(in, len(uploads)); errs.Any() {
 		return nil, errs
@@ -195,7 +197,11 @@ func (s *TeamService) Note(ctx context.Context, actor security.Subject, id strin
 	if err != nil {
 		return nil, err
 	}
-	if err := s.record(ctx, g, actor, ActivityTicketNoteAdded, t, map[string]any{"files": len(note.files)}); err != nil {
+	recorder, err := recordGrant(s.cfg.TeamTenant)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.record(ctx, recorder, actor, ActivityTicketNoteAdded, t, map[string]any{"files": len(note.files), "space": t.TenantID}); err != nil {
 		return nil, err
 	}
 	return note.message, nil

@@ -21,8 +21,10 @@ import (
 //     Grant of the tenant it reads. The scope is checked against the action
 //     the realm Grant was issued for, so a Grant issued to read cannot be
 //     scoped into one that writes something else.
-//   - recordGrant, for the entry that says a file was read: reading changes no
-//     ticket, and the entry is written by the log's own action.
+//   - recordGrant, for an entry written by the log's own action: the one that
+//     says a file was read, since reading changes no ticket, and the one of an
+//     internal note, which is written in the team's tenant and not in the
+//     ticket's.
 //   - visitorGrant, after the application called OpenFromVisitor and turned
 //     visitors on with Config.VisitorTenant, for the visitors' queue alone:
 //     the tenant is the configuration's, never a value the visitor sent.
@@ -59,12 +61,14 @@ func scopedGrant(realm security.Grant, a security.Action, tenant string) (securi
 	return security.SystemGrant(a, tenant), nil
 }
 
-// recordGrant is the Grant an entry that says a file was read is written with.
+// recordGrant is the Grant an entry is written with when the act's own Grant is
+// not the one to write it: a file that was read, and an internal note, whose
+// entry belongs to the team's tenant.
 func recordGrant(tenant string) (security.Grant, error) {
 	if !security.ValidTenant(tenant) {
-		return security.Grant{}, fmt.Errorf("ticket: a ticket is in the tenant %q, which cannot be one", tenant)
+		return security.Grant{}, fmt.Errorf("ticket: an entry of the log cannot be written in the tenant %q, which cannot be one", tenant)
 	}
-	//arandu:system-grant the read was authorized by the policy; the entry that records it is written with the log's own action
+	//arandu:system-grant the act was authorized by the policy; the entry that records it is written with the log's own action, in the ticket's tenant or in Config.TeamTenant
 	return security.SystemGrant(activitylog.ActivityRecord, tenant), nil
 }
 

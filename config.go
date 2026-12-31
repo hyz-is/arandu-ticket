@@ -361,6 +361,11 @@ func (c Config) Validate() error {
 			return fmt.Errorf("ticket: Config.Middleware[%d] is nil", i)
 		}
 	}
+	for i, mw := range c.CustomerMiddleware {
+		if mw == nil {
+			return fmt.Errorf("ticket: Config.CustomerMiddleware[%d] is nil: a guard that is not there leaves the customer's routes unguarded, so pass the guard or leave it out of the list", i)
+		}
+	}
 	for i, mw := range c.TeamMiddleware {
 		if mw == nil {
 			return fmt.Errorf("ticket: Config.TeamMiddleware[%d] is nil", i)

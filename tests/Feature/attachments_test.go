@@ -183,17 +183,21 @@ func TestTheFilesOfAnInternalNoteAreTheTeamsAlone(t *testing.T) {
 		t.Fatalf("the customer's conversation shows %+v", conv.Messages)
 	}
 
-	// The team opens it, from the customer's space, and it is recorded.
+	// The team opens it, from the customer's space, and it is recorded in the
+	// team's log: in the customer's it would say that a note has a file.
 	_, body, err := w.team.Attachment(ctx, rita, record.ID, id)
 	if err != nil {
 		t.Fatalf("the team opening the file: %v", err)
 	}
 	body.Body.Close()
-	if got := strings.Join(events(t, w, "acme"), ","); got != "ticket.opened,ticket.note_added,ticket.attachment_read" {
-		t.Fatalf("the log holds %q", got)
+	if got := strings.Join(events(t, w, "acme"), ","); got != "ticket.opened" {
+		t.Fatalf("the log of the customer's space holds %q", got)
 	}
-	last := entries(t, w, "acme")[2]
-	if last.Causer != "team-1" || !strings.Contains(last.Properties, `"side":"team"`) {
+	if got := strings.Join(events(t, w, realm), ","); got != "ticket.note_added,ticket.attachment_read" {
+		t.Fatalf("the team's log holds %q", got)
+	}
+	last := entries(t, w, realm)[1]
+	if last.Causer != "team-1" || !strings.Contains(last.Properties, `"side":"team"`) || !strings.Contains(last.Properties, `"space":"acme"`) {
 		t.Fatalf("the entry of the download is %+v", last)
 	}
 	if _, _, err := w.team.Attachment(ctx, security.Subject{ID: "x", Tenant: realm, Actions: []security.Action{ticket.TicketManage}}, record.ID, id); !errors.Is(err, security.ErrForbidden) {

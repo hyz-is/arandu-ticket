@@ -10,6 +10,25 @@ a release is corrected by another release and never by moving a tag.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-31
+
+### Fixed
+
+- An internal note left "Internal note on ticket #N" in the activity log of the
+  customer's space, where the customer reads it. `ticket.note_added` is now
+  written in the team's tenant, `Config.TeamTenant`, with the customer's tenant
+  in the property `space`, and so is the `ticket.attachment_read` of a file a
+  note carries. Every other entry stays in the space of the ticket.
+- The internal note and the reply to the customer were typed in fields of the
+  same name, so a note that was refused came back inside the reply. The published
+  `admin/show` view writes the note in a field named `note`, draws it again
+  there when it is refused, and `ticket.team.note` answers its messages on that
+  field. A form or a client that sends the note in `body` is still accepted, with
+  its messages on `body`.
+- `Config.Validate` accepted a nil guard in `CustomerMiddleware`, which it
+  refuses in `Middleware` and `TeamMiddleware`. `New` now answers an error that
+  names the position. An empty list is still valid: the field is optional.
+
 ## [0.6.0] - 2026-12-28
 
 ### Changed

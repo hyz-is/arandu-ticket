@@ -1,5 +1,28 @@
 # Upgrade Guide
 
+## v0.6.1
+
+Backward compatible, from v0.6.0: no signature changes and no migration is
+added.
+
+- **Republish the team's conversation.** The internal note is typed in a field
+  named `note`, no longer `body`. Republish the views
+  (`aru vendor:publish --tag=view --apply`, then `aru view:build`), or, in an
+  `admin/show` the project edited, change the note's editor from `Name: "body"`
+  to `Name: "note"` and give it `Page: .Form()`, so a refused note is drawn again
+  in its own box. A view that lists the messages by field adds `note`. The reply
+  keeps `body`. A view left as it is keeps working, and keeps drawing a refused
+  note inside the reply.
+- **Where a note is recorded.** From this release `ticket.note_added`, and the
+  `ticket.attachment_read` of a file a note carries, are entries of
+  `Config.TeamTenant`, with the customer's tenant in the property `space`. A
+  screen of the console that looked for them in the customer's tenant reads the
+  team's. The entries written before stay where they are: an application whose
+  customers read the log leaves out the event `ticket.note_added` when it lists
+  a customer's space.
+- **A nil guard is refused.** `New` answers an error for a nil function in
+  `CustomerMiddleware`, as it did for the other two lists.
+
 ## v0.6.0
 
 Backward compatible, from v0.5.0. An application that published the views
